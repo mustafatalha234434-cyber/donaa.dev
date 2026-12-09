@@ -13,16 +13,11 @@ Options -Indexes
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on'"
 </IfModule>
 
-# HTTP → HTTPS (sertifika yenilemeleri için /.well-known hariç)
+# HTTPS yönlendirmesini Cloudflare yapıyor; burada yapılırsa proxy arkasında döngüye girer
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteCond %{HTTPS} off
-  # Cloudflare tüneli / Coolify proxy arkasında istek zaten HTTPS ise yönlendirme yapılmaz
-  RewriteCond %{HTTP:X-Forwarded-Proto} !https
-  RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
-  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # Hostinger Git ile yüklenince oluşan .git klasörü dışarıya kapalı
+  # Git ile yüklenince oluşan .git klasörü dışarıya kapalı
   RewriteRule (^|/)\.git(/|$) - [F,L]
 </IfModule>
 
