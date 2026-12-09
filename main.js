@@ -573,4 +573,12 @@
     }
   }
   startCounters();
+
+  // Gizli kısayol: Ctrl + Shift + B ile yönetim girişi açılır
+  document.addEventListener("keydown", function (event) {
+    if (event.ctrlKey && event.shiftKey && event.code === "KeyB") {
+      event.preventDefault();
+      window.location.href = "/admin/";
+    }
+  });
 })();

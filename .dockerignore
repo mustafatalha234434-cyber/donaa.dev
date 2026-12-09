@@ -1,0 +1,4 @@
+.git
+Dockerfile
+.dockerignore
+admin/data/jobs.json
