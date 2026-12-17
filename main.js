@@ -10,6 +10,8 @@
   const MAX_MAILTO_LENGTH = 2000;
   // Aktif bölüm, üst barın bu kadar altındaki çizgiyi geçen son bölümdür.
   const SPY_OFFSET = 32;
+  // Giriş ekranı süresi (ms). styles.css içindeki --intro-delay ile aynı olmalı.
+  const INTRO_MS = 1400;
 
   /* ---------- Saf yardımcılar (tests/main.test.js) ---------- */
 
@@ -382,7 +384,7 @@
         if (progress < 1) window.requestAnimationFrame(tick);
       };
       window.requestAnimationFrame(tick);
-    }, 480 + index * 90);
+    }, INTRO_MS + 480 + index * 90);
   }
 
   function startCounters() {
@@ -553,6 +555,91 @@
     });
   }
 
+  /* --- Kaydırma çubuğu ve imleç ışığı --- */
+
+  function initScrollProgress() {
+    const bar = document.querySelector(".scroll-progress");
+    if (!bar) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(Math.max(window.scrollY / max, 0), 1) : 0;
+      bar.style.transform = "scaleX(" + ratio + ")";
+      // Hero paralaksı için: ilk ekran yüksekliğinin %80'i kadar kaydırınca 1 olur
+      root.style.setProperty("--scroll", String(Math.min(window.scrollY / (window.innerHeight * 0.8), 1)));
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update();
+  }
+
+  function initSpotlight() {
+    if (reduceMotion || !window.matchMedia("(hover: hover)").matches) return;
+    document.addEventListener(
+      "pointermove",
+      (event) => {
+        if (!(event.target instanceof Element)) return;
+        const nodes = [event.target.closest(".section-panel"), event.target.closest(".skill-card, .project-card, .contact-row")];
+        nodes.forEach((node) => {
+          if (!node) return;
+          const rect = node.getBoundingClientRect();
+          node.style.setProperty("--mx", event.clientX - rect.left + "px");
+          node.style.setProperty("--my", event.clientY - rect.top + "px");
+        });
+      },
+      { passive: true }
+    );
+  }
+
+  /* --- İmleç ışığı (sayfa geneli) --- */
+
+  function initCursorGlow() {
+    const glow = document.querySelector(".cursor-glow");
+    if (!glow || reduceMotion || !window.matchMedia("(hover: hover)").matches) return;
+    let x = 0;
+    let y = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let started = false;
+    let frame = 0;
+    const step = () => {
+      x += (targetX - x) * 0.18;
+      y += (targetY - y) * 0.18;
+      glow.style.transform = "translate3d(" + x + "px, " + y + "px, 0)";
+      const settled = Math.abs(targetX - x) < 0.5 && Math.abs(targetY - y) < 0.5;
+      frame = settled ? 0 : window.requestAnimationFrame(step);
+    };
+    document.addEventListener(
+      "pointermove",
+      (event) => {
+        targetX = event.clientX;
+        targetY = event.clientY;
+        // İlk harekette ışık köşeden kayarak gelmesin, doğrudan imlecin altına otursun
+        if (!started) {
+          x = targetX;
+          y = targetY;
+          started = true;
+        }
+        glow.classList.add("is-active");
+        if (!frame) frame = window.requestAnimationFrame(step);
+      },
+      { passive: true }
+    );
+  }
+
+  /* --- Giriş ekranı --- */
+
+  function initIntro() {
+    const intro = document.querySelector(".intro");
+    if (!intro) return;
+    // Tıklayınca giriş ekranı hemen kapanır
+    intro.addEventListener("click", () => intro.classList.add("is-done"));
+  }
+
   /* --- Başlat --- */
 
   // Sayfa iskeleti önce kurulur: içerik adımı hata verse bile bölümler görünür ve menü çalışır.
@@ -561,6 +648,10 @@
   initMenu();
   initKeyboard();
   initScrollSpy();
+  initScrollProgress();
+  initSpotlight();
+  initCursorGlow();
+  initIntro();
   if (content) {
     try {
       lang = resolveInitialLang(readSavedLang(), navigator.languages || [navigator.language]);
